@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #141a33; color: #f4ecd8; font-family: Georgia, 'Times New Roman', serif; overflow: hidden; }
+  #app { width: 1280px; height: 720px; margin: 0 auto; position: relative;
+         background: radial-gradient(1100px 600px at 50% -10%, #2c3a6e 0%, #141a33 62%); }
+  header { display: flex; align-items: center; gap: 18px; padding: 12px 22px 4px; }
+  h1 { font-size: 34px; letter-spacing: 2px; color: #ffd98a; text-shadow: 0 2px 0 #7a4a12; white-space: nowrap; }
+  h1 small { display: block; font-size: 13px; letter-spacing: 3px; color: #b9c4ea; text-shadow: none; }
+  #hud { flex: 1; display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+  .pill { background: #232c52; border: 2px solid #46538c; border-radius: 14px; padding: 6px 14px;
+          font-size: 17px; font-weight: bold; white-space: nowrap; }
+  .pill b { color: #ffd98a; font-size: 21px; }
+  #remainPill { background: #6e2a3a; border-color: #e2607c; }
+  #remainPill b { color: #fff; font-size: 26px; }
+  #timerWrap { margin: 6px 22px 0; height: 14px; background: #232c52; border-radius: 8px; overflow: hidden;
+               border: 1px solid #46538c; }
+  #timerBar { height: 100%; width: 100%; background: linear-gradient(90deg, #ffb84d, #ffe08a); transition: width .2s linear; }
+  #rivalWrap { margin: 5px 22px 0; height: 10px; background: #2a1e3f; border-radius: 6px; overflow: hidden;
+               border: 1px solid #5b4390; display: none; }
+  #rivalBar { height: 100%; width: 0%; background: linear-gradient(90deg, #b388ff, #ff8ad8); }
+  #stage { display: flex; gap: 16px; padding: 10px 22px 0; }
+  .panelBox { flex: 1; }
+  .panelBox .tag { text-align: center; font-size: 15px; letter-spacing: 4px; color: #b9c4ea; padding-bottom: 4px; }
+  canvas.panel { width: 100%; display: block; border-radius: 16px; border: 3px solid #46538c;
+                 box-shadow: 0 10px 30px rgba(0,0,0,.45); cursor: crosshair; background: #87b7d9; }
+  #controls { display: flex; gap: 10px; padding: 12px 22px 0; align-items: center; }
+  button { font-family: inherit; font-size: 16px; font-weight: bold; color: #2a1c05; cursor: pointer;
+           background: linear-gradient(180deg, #ffe08a, #ffb84d); border: 2px solid #a86e14;
+           border-radius: 12px; padding: 8px 16px; box-shadow: 0 3px 0 #a86e14; }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #a86e14; }
+  button.ghost { background: #232c52; color: #dbe2ff; border-color: #46538c; box-shadow: 0 3px 0 #141a33; }
+  button.on { outline: 3px solid #fff; }
+  #msg { flex: 1; text-align: center; font-size: 19px; color: #ffe9b8; min-height: 24px; }
+  #overlay { position: absolute; inset: 0; background: rgba(10,13,30,.88); display: none;
+             flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 5; }
+  #overlay h2 { font-size: 42px; color: #ffd98a; letter-spacing: 2px; }
+  #overlay p { font-size: 19px; color: #dbe2ff; max-width: 760px; text-align: center; line-height: 1.45; }
+  #sceneGrid { display: grid; grid-template-columns: repeat(4, 230px); gap: 12px; }
+  .sceneCard { background: #232c52; border: 2px solid #46538c; border-radius: 14px; padding: 12px 14px;
+               cursor: pointer; text-align: left; color: #f4ecd8; }
+  .sceneCard:hover { border-color: #ffd98a; }
+  .sceneCard .nm { font-size: 19px; font-weight: bold; color: #ffd98a; }
+  .sceneCard .meta { font-size: 14px; color: #b9c4ea; margin-top: 3px; }
+  .sceneCard .stars { color: #ffd94d; font-size: 17px; letter-spacing: 3px; }
+  .modeRow { display: flex; gap: 10px; }
+  #toast { position: absolute; left: 50%; top: 118px; transform: translateX(-50%); z-index: 4;
+           font-size: 30px; font-weight: bold; color: #aef2b0; text-shadow: 0 2px 6px #000; opacity: 0;
+           transition: opacity .25s; pointer-events: none; }
+  .shake { animation: shk .35s; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>TWIN LANTERNS<small>SPOT THE DIFFERENCE</small></h1>
+    <div id="hud">
+      <div class="pill" id="scenePill">Scene <b>1/12</b></div>
+      <div class="pill" id="scorePill">Score <b>0</b></div>
+      <div class="pill" id="comboPill">Combo <b>x1</b></div>
+      <div class="pill" id="timePill">Time <b>3:00</b></div>
+      <div class="pill" id="remainPill"><b>9</b> LEFT TO FIND</div>
+    </div>
+  </header>
+  <div id="timerWrap"><div id="timerBar"></div></div>
+  <div id="rivalWrap"><div id="rivalBar"></div></div>
+  <div id="stage">
+    <div class="panelBox"><div class="tag">✦ LANTERN ONE ✦</div><canvas class="panel" id="left" width="596" height="430"></canvas></div>
+    <div class="panelBox"><div class="tag">✦ LANTERN TWO ✦</div><canvas class="panel" id="right" width="596" height="430"></canvas></div>
+  </div>
+  <div id="controls">
+    <button id="hintCompass">🧭 Compass hint −50</button>
+    <button id="hintPulse">◎ Pulse hint −100</button>
+    <button id="hintReveal">✨ Reveal −250</button>
+    <button class="ghost" id="lensBtn">🔍 Magnifier (M)</button>
+    <div id="msg">Click a difference on either picture!</div>
+    <button class="ghost" id="mapBtn">🗺 Scene map</button>
+    <button class="ghost" id="modeBtn">Mode: Campaign</button>
+  </div>
+  <div id="toast"></div>
+  <div id="overlay"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
